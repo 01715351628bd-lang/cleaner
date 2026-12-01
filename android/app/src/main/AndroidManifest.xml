@@ -1,25 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Android 13+ (API 33+) Granular Media Permissions -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Cache-Only Edition: Zero shared storage, media, or package-uninstall permissions required -->
 
-    <!-- Android 8–12 (API 26–32) Read Storage Permission -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-
-    <!-- Android 8–10 (API 26–29) Scoped Write Permission -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29" />
-
-    <!-- User-initiated uninstall shortcut support -->
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-
-    <!-- Privacy-first package visibility: only launcher-enabled apps, no broad QUERY_ALL_PACKAGES -->
+    <!-- Privacy-first package visibility: only launcher-enabled apps to open Android App Info / Storage Settings -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

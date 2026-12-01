@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, FolderSearch, Info, RotateCcw } from 'lucide-react';
+import { Download, Info, RotateCcw } from 'lucide-react';
 import { ArchitectureView } from './components/ArchitectureView';
 import { KotlinSourceExplorer } from './components/KotlinSourceExplorer';
 import { MobilePrototype } from './components/MobilePrototype';
@@ -12,39 +12,24 @@ import { QaAndBuildView } from './components/QaAndBuildView';
 import { ANDROID_PROJECT_FILES } from './data/androidFiles';
 import {
   BASE_REDMI_TELEMETRY,
-  INITIAL_EMPTY_FOLDERS,
   INITIAL_INSTALLED_APPS,
-  INITIAL_SCANNABLE_FILES,
+  INITIAL_OWN_CACHE_FILES,
   SCENARIO_LABELS
 } from './data/initialDeviceData';
 import {
+  CacheClearResult,
   CleaningHistoryEntry,
-  CleaningReport,
   DeviceScenarioId,
   DeviceTelemetry,
-  EmptyFolder,
-  InstalledApp,
   LanguageCode,
   MobileTab,
-  ScannableFile,
+  OwnCacheFile,
   WorkbenchView
 } from './types/cleaner';
-import { formatBytes, playFeedbackTone, triggerHaptic } from './utils/feedback';
+import { playFeedbackTone, triggerHaptic } from './utils/feedback';
 import { buildZipBlob } from './utils/zipBuilder';
 
-const HISTORY_STORAGE_KEY = 'pcr_cleaning_history_v1';
-
-interface DirectoryHandleLike {
-  name: string;
-  entries: () => AsyncIterable<[string, FileSystemHandleLike]>;
-}
-
-interface FileSystemHandleLike {
-  kind: 'file' | 'directory';
-  name: string;
-  getFile?: () => Promise<File>;
-  entries?: () => AsyncIterable<[string, FileSystemHandleLike]>;
-}
+const HISTORY_STORAGE_KEY = 'pcr_cache_only_history_v2';
 
 export default function App() {
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('prototype');
@@ -56,12 +41,11 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
 
   const [scenarioId, setScenarioId] = useState<DeviceScenarioId>('default_redmi');
-  const [hasStoragePermission, setHasStoragePermission] = useState<boolean>(true);
-  const [clearAppCacheSupported, setClearAppCacheSupported] = useState<boolean>(true);
   const [telemetry, setTelemetry] = useState<DeviceTelemetry>(BASE_REDMI_TELEMETRY);
-  const [files, setFiles] = useState<ScannableFile[]>(INITIAL_SCANNABLE_FILES);
-  const [emptyFolders, setEmptyFolders] = useState<EmptyFolder[]>(INITIAL_EMPTY_FOLDERS);
-  const [installedApps, setInstalledApps] = useState<InstalledApp[]>(INITIAL_INSTALLED_APPS);
+  const [ownCacheFiles, setOwnCacheFiles] = useState<OwnCacheFile[]>(INITIAL_OWN_CACHE_FILES);
+  const [isClearingCache, setIsClearingCache] = useState(false);
+  const [lastClearResult, setLastClearResult] = useState<CacheClearResult | null>(null);
+  const clearTimerRef = useRef<number | null>(null);
 
   const [history, setHistory] = useState<CleaningHistoryEntry[]>(() => {
     try {
@@ -71,21 +55,6 @@ export default function App() {
       return [];
     }
   });
-
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanProgressLabel, setScanProgressLabel] = useState('Scanning accessible storage...');
-  const [scanInterrupted, setScanInterrupted] = useState(false);
-  const scanTimerRef = useRef<number | null>(null);
-
-  // Real browser File System Access API local folder scan state
-  const [localScanStatus, setLocalScanStatus] = useState<string>('');
-  const [localScanStats, setLocalScanStats] = useState<{
-    folderName: string;
-    totalFiles: number;
-    totalBytes: number;
-    duplicateGroups: number;
-    emptyFolders: number;
-  } | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -104,6 +73,12 @@ export default function App() {
     }
   }, [history]);
 
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+    };
+  }, []);
+
   const handleFeedback = (kind: 'tap' | 'success' = 'tap') => {
     triggerHaptic(hapticsEnabled, kind === 'success' ? [15, 30, 20] : 10);
     playFeedbackTone(soundEnabled, kind);
@@ -111,191 +86,136 @@ export default function App() {
 
   const applyScenario = (id: DeviceScenarioId) => {
     handleFeedback('tap');
+    if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+    setIsClearingCache(false);
     setScenarioId(id);
-    setScanInterrupted(false);
+    setLastClearResult(null);
 
     if (id === 'default_redmi') {
-      setHasStoragePermission(true);
-      setClearAppCacheSupported(true);
       setTelemetry(BASE_REDMI_TELEMETRY);
-      setFiles(INITIAL_SCANNABLE_FILES);
-      setEmptyFolders(INITIAL_EMPTY_FOLDERS);
-      setInstalledApps(INITIAL_INSTALLED_APPS);
-    } else if (id === 'permission_denied') {
-      setHasStoragePermission(false);
-      setClearAppCacheSupported(true);
+      setOwnCacheFiles(INITIAL_OWN_CACHE_FILES);
+    } else if (id === 'partial_clear') {
       setTelemetry(BASE_REDMI_TELEMETRY);
-      setFiles(INITIAL_SCANNABLE_FILES.filter((f) => !f.requiresMediaStorePrompt && !f.sha256));
-      setEmptyFolders(INITIAL_EMPTY_FOLDERS);
+      setOwnCacheFiles([
+        INITIAL_OWN_CACHE_FILES[0],
+        INITIAL_OWN_CACHE_FILES[1],
+        { ...INITIAL_OWN_CACHE_FILES[2], locked: true }
+      ]);
+    } else if (id === 'empty_cache') {
+      setTelemetry(BASE_REDMI_TELEMETRY);
+      setOwnCacheFiles([]);
     } else if (id === 'low_storage') {
       const GB = 1024 * 1024 * 1024;
-      setHasStoragePermission(true);
-      setClearAppCacheSupported(true);
       setTelemetry({
         ...BASE_REDMI_TELEMETRY,
-        storageSystemUsedBytes: 119.5 * GB,
+        storageUsedBytes: 122.4 * GB,
         ramUsedBytes: 5.2 * GB,
-        batteryPercent: 18,
-        batteryTempC: 37.8
+        batteryPercent: 18
       });
-      setFiles(INITIAL_SCANNABLE_FILES);
-      setEmptyFolders(INITIAL_EMPTY_FOLDERS);
-    } else if (id === 'empty_storage') {
-      setHasStoragePermission(true);
-      setClearAppCacheSupported(true);
+      setOwnCacheFiles(INITIAL_OWN_CACHE_FILES);
+    } else if (id === 'clear_failure') {
       setTelemetry(BASE_REDMI_TELEMETRY);
-      setFiles([]);
-      setEmptyFolders([]);
-    } else if (id === 'miui_missing_intent') {
-      setHasStoragePermission(true);
-      setClearAppCacheSupported(false);
-      setTelemetry(BASE_REDMI_TELEMETRY);
-      setFiles(INITIAL_SCANNABLE_FILES);
-      setEmptyFolders(INITIAL_EMPTY_FOLDERS);
+      setOwnCacheFiles(INITIAL_OWN_CACHE_FILES.map((f) => ({ ...f, locked: true })));
     }
   };
 
-  const handleStartScan = () => {
-    if (scanTimerRef.current) window.clearTimeout(scanTimerRef.current);
-    setScanInterrupted(false);
-    setIsScanning(true);
-    setScanProgressLabel('Checking scoped storage permissions & StatFs...');
+  const handleRefreshTelemetry = () => {
+    setTelemetry((prev) => ({ ...prev }));
+  };
 
-    const steps = [
-      'Analyzing temporary & leftover files...',
-      'Grouping candidate files by size & computing SHA-256...',
-      'Scanning accessible folders & excluding protected paths...'
-    ];
+  const handleClearOwnCache = () => {
+    if (isClearingCache) return;
+    setIsClearingCache(true);
 
-    let stepIdx = 0;
-    const advance = () => {
-      if (stepIdx < steps.length) {
-        setScanProgressLabel(steps[stepIdx]);
-        stepIdx++;
-        scanTimerRef.current = window.setTimeout(advance, 550);
-      } else {
-        setIsScanning(false);
+    clearTimerRef.current = window.setTimeout(() => {
+      const preCacheBytes = ownCacheFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
+      const preAvailable = Math.max(0, telemetry.storageTotalBytes - telemetry.storageUsedBytes);
+
+      if (ownCacheFiles.length === 0) {
+        const now = Date.now();
+        const result: CacheClearResult = {
+          status: 'nothing_to_clear',
+          filesScanned: 0,
+          filesDeleted: 0,
+          failedFiles: 0,
+          actualBytesCleared: 0,
+          preCacheBytes: 0,
+          postCacheBytes: 0,
+          preAvailableStorageBytes: preAvailable,
+          postAvailableStorageBytes: preAvailable,
+          timestampMs: now
+        };
+        setLastClearResult(result);
+        setHistory((prev) => [
+          {
+            id: `hist-${now}`,
+            timestampMs: now,
+            filesScanned: 0,
+            filesDeleted: 0,
+            actualBytesDeleted: 0,
+            category: 'App Cache',
+            status: 'Already Clean'
+          },
+          ...prev
+        ]);
+        setIsClearingCache(false);
+        return;
       }
-    };
-    scanTimerRef.current = window.setTimeout(advance, 450);
-  };
 
-  const handleCancelScan = () => {
-    if (scanTimerRef.current) {
-      window.clearTimeout(scanTimerRef.current);
-      scanTimerRef.current = null;
-    }
-    setIsScanning(false);
-    setScanInterrupted(true);
-  };
+      const deleted = ownCacheFiles.filter((f) => !f.locked);
+      const remaining = ownCacheFiles.filter((f) => f.locked);
+      const clearedBytes = deleted.reduce((sum, f) => sum + f.sizeBytes, 0);
+      const postCacheBytes = remaining.reduce((sum, f) => sum + f.sizeBytes, 0);
+      const nextUsed = Math.max(0, telemetry.storageUsedBytes - clearedBytes);
+      const postAvailable = Math.max(0, telemetry.storageTotalBytes - nextUsed);
 
-  const handleToggleFileSelected = (id: string) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, selected: !f.selected } : f)));
-  };
+      const status =
+        deleted.length === 0 && remaining.length > 0
+          ? 'failure'
+          : remaining.length > 0
+            ? 'partial_success'
+            : 'success';
 
-  const handleToggleFolderSelected = (id: string) => {
-    setEmptyFolders((prev) =>
-      prev.map((ef) => (ef.id === id && !ef.isProtected && !ef.hasHiddenContent ? { ...ef, selected: !ef.selected } : ef))
-    );
-  };
+      const statusLabel: CleaningHistoryEntry['status'] =
+        status === 'success'
+          ? 'Success'
+          : status === 'partial_success'
+            ? 'Partial Success'
+            : 'Failure';
 
-  const handleExecuteClean = (items: ScannableFile[], categoryLabel: string): CleaningReport => {
-    const deletableIds = new Set<string>();
-    let actualDeletedCount = 0;
-    let actualRecoveredBytes = 0;
-    let failedOperations = 0;
-
-    for (const item of items) {
-      if (item.willFailDelete || item.isProtected) {
-        failedOperations++;
-      } else {
-        deletableIds.add(item.id);
-        actualDeletedCount++;
-        actualRecoveredBytes += item.sizeBytes;
-      }
-    }
-
-    setFiles((prev) => prev.filter((f) => !deletableIds.has(f.id)));
-
-    const now = Date.now();
-    const entry: CleaningHistoryEntry = {
-      id: `hist-${now}`,
-      timestampMs: now,
-      filesScanned: files.length,
-      filesDeleted: actualDeletedCount,
-      actualBytesDeleted: actualRecoveredBytes,
-      category: categoryLabel,
-      status: failedOperations === 0 ? 'Completed' : 'Completed with Skips'
-    };
-
-    setHistory((prev) => [entry, ...prev]);
-
-    return {
-      totalScannedFiles: files.length,
-      totalEligibleFiles: items.length,
-      totalDeletedFiles: actualDeletedCount,
-      actualBytesRecovered: actualRecoveredBytes,
-      skippedFiles: 0,
-      failedOperations,
-      systemCacheRequestStatus: 'Not requested',
-      category: categoryLabel,
-      timestampMs: now
-    };
-  };
-
-  const handleExecuteEmptyFolderClean = (folders: EmptyFolder[]): CleaningReport => {
-    const eligible = folders.filter((f) => !f.isProtected && !f.hasHiddenContent);
-    const removeIds = new Set(eligible.map((f) => f.id));
-    setEmptyFolders((prev) => prev.filter((ef) => !removeIds.has(ef.id)));
-
-    const now = Date.now();
-    const entry: CleaningHistoryEntry = {
-      id: `hist-${now}`,
-      timestampMs: now,
-      filesScanned: emptyFolders.length,
-      filesDeleted: eligible.length,
-      actualBytesDeleted: 0,
-      category: 'Empty Folder Removal',
-      status: 'Completed'
-    };
-    setHistory((prev) => [entry, ...prev]);
-
-    return {
-      totalScannedFiles: emptyFolders.length,
-      totalEligibleFiles: folders.length,
-      totalDeletedFiles: eligible.length,
-      actualBytesRecovered: 0,
-      skippedFiles: folders.length - eligible.length,
-      failedOperations: 0,
-      systemCacheRequestStatus: 'Not requested',
-      category: 'Empty Folder Removal',
-      timestampMs: now
-    };
-  };
-
-  const handleSystemCacheDialogResult = (reclaimBytes: number, approved: boolean) => {
-    if (!approved || reclaimBytes <= 0) return;
-    setTelemetry((prev) => ({
-      ...prev,
-      storageSystemUsedBytes: Math.max(0, prev.storageSystemUsedBytes - reclaimBytes)
-    }));
-    const now = Date.now();
-    setHistory((prev) => [
-      {
-        id: `hist-${now}`,
-        timestampMs: now,
-        filesScanned: files.length,
-        filesDeleted: 0,
-        actualBytesDeleted: reclaimBytes,
-        category: 'System Cache Dialog',
-        status: 'Completed'
-      },
-      ...prev
-    ]);
-  };
-
-  const handleUninstallApp = (pkg: string) => {
-    setInstalledApps((prev) => prev.filter((a) => a.packageName !== pkg));
+      const now = Date.now();
+      setOwnCacheFiles(remaining);
+      setTelemetry((prev) => ({
+        ...prev,
+        storageUsedBytes: nextUsed
+      }));
+      setLastClearResult({
+        status,
+        filesScanned: ownCacheFiles.length,
+        filesDeleted: deleted.length,
+        failedFiles: remaining.length,
+        actualBytesCleared: clearedBytes,
+        preCacheBytes,
+        postCacheBytes,
+        preAvailableStorageBytes: preAvailable,
+        postAvailableStorageBytes: postAvailable,
+        timestampMs: now
+      });
+      setHistory((prev) => [
+        {
+          id: `hist-${now}`,
+          timestampMs: now,
+          filesScanned: ownCacheFiles.length,
+          filesDeleted: deleted.length,
+          actualBytesDeleted: clearedBytes,
+          category: 'App Cache',
+          status: statusLabel
+        },
+        ...prev
+      ]);
+      setIsClearingCache(false);
+      if (status !== 'failure') handleFeedback('success');
+    }, 380);
   };
 
   const handleExportZip = () => {
@@ -313,77 +233,6 @@ export default function App() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
-
-  const handleBrowserFolderScan = async () => {
-    const picker = (window as unknown as { showDirectoryPicker?: () => Promise<DirectoryHandleLike> })
-      .showDirectoryPicker;
-    if (!picker) {
-      setLocalScanStatus(
-        'Browser File System Access API is unavailable in this browser/iframe. Use Chrome/Edge desktop or inspect the Android Kotlin SAF implementation.'
-      );
-      return;
-    }
-
-    try {
-      const dirHandle = await picker();
-      setLocalScanStatus(`Scanning "${dirHandle.name}" with Web Crypto SHA-256 (read-only)...`);
-      let totalFiles = 0;
-      let totalBytes = 0;
-      let emptyCount = 0;
-      const sizeBuckets = new Map<number, File[]>();
-
-      const walk = async (dir: DirectoryHandleLike) => {
-        let childCount = 0;
-        for await (const [name, handle] of dir.entries()) {
-          childCount++;
-          if (name.startsWith('.')) continue;
-          if (handle.kind === 'directory' && handle.entries) {
-            await walk({ name, entries: handle.entries.bind(handle) });
-          } else if (handle.kind === 'file' && handle.getFile) {
-            const file = await handle.getFile();
-            totalFiles++;
-            totalBytes += file.size;
-            if (file.size > 0 && file.size < 25 * 1024 * 1024) {
-              const bucket = sizeBuckets.get(file.size) ?? [];
-              bucket.push(file);
-              sizeBuckets.set(file.size, bucket);
-            }
-          }
-        }
-        if (childCount === 0) emptyCount++;
-      };
-
-      await walk(dirHandle);
-
-      let duplicateGroups = 0;
-      for (const bucket of sizeBuckets.values()) {
-        if (bucket.length < 2) continue;
-        const hashes = new Map<string, number>();
-        for (const f of bucket) {
-          const buf = await f.arrayBuffer();
-          const digest = await crypto.subtle.digest('SHA-256', buf);
-          const hex = Array.from(new Uint8Array(digest))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
-          hashes.set(hex, (hashes.get(hex) ?? 0) + 1);
-        }
-        for (const count of hashes.values()) {
-          if (count > 1) duplicateGroups++;
-        }
-      }
-
-      setLocalScanStats({
-        folderName: dirHandle.name,
-        totalFiles,
-        totalBytes,
-        duplicateGroups,
-        emptyFolders: emptyCount
-      });
-      setLocalScanStatus('Read-only browser folder scan completed.');
-    } catch {
-      setLocalScanStatus('Folder picker cancelled or blocked by browser permissions.');
-    }
   };
 
   return (
@@ -450,59 +299,47 @@ export default function App() {
                 darkMode={darkMode}
                 hapticsEnabled={hapticsEnabled}
                 soundEnabled={soundEnabled}
-                hasStoragePermission={hasStoragePermission}
-                clearAppCacheSupported={clearAppCacheSupported}
                 telemetry={telemetry}
-                files={files}
-                emptyFolders={emptyFolders}
-                installedApps={installedApps}
+                ownCacheFiles={ownCacheFiles}
+                isClearingCache={isClearingCache}
+                lastClearResult={lastClearResult}
+                installedApps={INITIAL_INSTALLED_APPS}
                 history={history}
-                isScanning={isScanning}
-                scanProgressLabel={scanProgressLabel}
-                scanInterrupted={scanInterrupted}
                 activeTab={mobileTab}
                 onTabChange={setMobileTab}
                 onLanguageChange={setLanguage}
                 onDarkModeChange={setDarkMode}
                 onHapticsChange={setHapticsEnabled}
                 onSoundChange={setSoundEnabled}
-                onGrantPermission={() => applyScenario('default_redmi')}
-                onStartScan={handleStartScan}
-                onCancelScan={handleCancelScan}
-                onToggleFileSelected={handleToggleFileSelected}
-                onToggleFolderSelected={handleToggleFolderSelected}
-                onExecuteClean={handleExecuteClean}
-                onExecuteEmptyFolderClean={handleExecuteEmptyFolderClean}
-                onInvokeSystemCacheDialog={handleSystemCacheDialogResult}
-                onUninstallApp={handleUninstallApp}
+                onRefreshTelemetry={handleRefreshTelemetry}
+                onClearOwnCache={handleClearOwnCache}
                 onClearHistory={() => setHistory([])}
                 onFeedback={handleFeedback}
               />
             </div>
 
-            {/* Right Column: Honest Environment Notice + Scenario Controls + Real Browser Folder Sandbox */}
+            {/* Right Column: Honest Notice + Cache-Only QA Scenario Switcher */}
             <div className="space-y-6">
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 space-y-2">
                 <div className="flex items-start gap-3">
                   <Info className="w-5 h-5 text-sky-500 mt-0.5 shrink-0" />
                   <div className="space-y-1">
                     <h1 className="text-base font-bold">
-                      Interactive Material 3 UI Prototype & Complete Android 12 Kotlin Codebase
+                      Cache-Only Update (v1.1.0 · versionCode 2) — Material 3 Preview &amp; Native Kotlin Source
                     </h1>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Web browsers cannot access Android internal storage, <span className="font-mono text-xs">/data</span>, <span className="font-mono text-xs">MediaStore</span>, or <span className="font-mono text-xs">StorageManager</span> system caches. The device preview on the left demonstrates the full 5-tab Material 3 workflow in sandboxed simulation, while the complete native Kotlin Android Studio project (<span className="font-mono text-xs">com.smartcleaner.phonecache</span>) is available under <strong>Kotlin Source</strong> and via <strong>Export Android Project</strong>.
+                      Web browsers cannot inspect or clear Android app cache directories or launch system Settings intents. The mobile preview on the left simulates the updated 3-tab Cache-Only workflow, while the complete native Kotlin Android project (<span className="font-mono text-xs">com.smartcleaner.phonecache</span>) is browsable under <strong>Kotlin Source</strong> and downloadable via <strong>Export Android Project</strong>.
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* QA Scenario Switcher */}
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-sm font-semibold">Device & Permission Test Scenarios</h2>
+                    <h2 className="text-sm font-semibold">Cache-Only Test Scenarios</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Switch edge-case states live to verify Module 16 requirements in the UI prototype
+                      Test Success, Partial Success, Failure, Empty Cache (0 B), and Low Storage states live
                     </p>
                   </div>
                   <button
@@ -539,54 +376,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Optional Real Local Folder Read-Only SHA-256 Scanner */}
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold">Real Browser Folder Sandbox Scan (Read-Only)</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Uses Web Crypto <span className="font-mono">SHA-256</span> & File System Access API on a folder you choose (never deletes files).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleBrowserFolderScan}
-                    className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-                  >
-                    <FolderSearch className="w-4 h-4 text-sky-500" />
-                    Inspect Local Folder
-                  </button>
-                </div>
-
-                {localScanStatus && (
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{localScanStatus}</p>
-                )}
-
-                {localScanStats && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs tabular-nums">
-                    <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900">
-                      <p className="text-slate-500 dark:text-slate-400">Folder</p>
-                      <p className="font-semibold truncate mt-0.5">{localScanStats.folderName}</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900">
-                      <p className="text-slate-500 dark:text-slate-400">Files / Size</p>
-                      <p className="font-semibold mt-0.5">
-                        {localScanStats.totalFiles} · {formatBytes(localScanStats.totalBytes)}
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900">
-                      <p className="text-slate-500 dark:text-slate-400">SHA-256 Dup Groups</p>
-                      <p className="font-semibold mt-0.5">{localScanStats.duplicateGroups}</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900">
-                      <p className="text-slate-500 dark:text-slate-400">Empty Folders</p>
-                      <p className="font-semibold mt-0.5">{localScanStats.emptyFolders}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Mobile-only Export CTA */}
               <button
                 type="button"
                 onClick={handleExportZip}
@@ -608,8 +397,7 @@ export default function App() {
             onApplyScenarioInPrototype={(id) => {
               applyScenario(id);
               setWorkbenchView('prototype');
-              if (id === 'miui_missing_intent') setMobileTab('cleaner');
-              else setMobileTab('home');
+              setMobileTab('home');
             }}
           />
         )}

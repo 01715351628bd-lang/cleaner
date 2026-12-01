@@ -95,11 +95,4 @@ class AppManagerEngine(private val context: Context) {
         }
         return if (resolved != null) storageSpecific else buildAppInfoIntent(packageName)
     }
-
-    fun buildUninstallIntent(packageName: String): Intent {
-        return Intent(Intent.ACTION_DELETE).apply {
-            data = Uri.parse("package:$packageName")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
 }

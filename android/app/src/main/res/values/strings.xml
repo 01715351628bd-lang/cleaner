@@ -1,31 +1,60 @@
 <resources>
     <string name="app_name">Phone Cache Remover</string>
-    <string name="app_edition">Maximum Smart Cleaner</string>
+    <string name="app_edition">Cache-Only Smart Cleaner</string>
 
-    <string name="nav_home">Home</string>
-    <string name="nav_cleaner">Cleaner</string>
-    <string name="nav_storage">Storage</string>
-    <string name="nav_apps">Apps</string>
+    <string name="nav_home">Dashboard</string>
+    <string name="nav_apps">Other Apps</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="one_tap_clean">One Tap Clean</string>
-    <string name="scan_storage">Scan Storage</string>
-    <string name="cancel_scan">Cancel Scan</string>
-    <string name="confirm_clean">Confirm Delete</string>
-    <string name="never_cleaned">Not cleaned yet</string>
+    <string name="total_storage">Total Storage</string>
+    <string name="available_storage">Available Storage</string>
+    <string name="used_storage">Used</string>
+    <string name="free_label">free</string>
+    <string name="refresh_telemetry">Refresh</string>
 
-    <string name="system_cache_title">System Cache Cleaner</string>
-    <string name="system_cache_action">Open System Cache Cleaner</string>
-    <string name="system_cache_manage_action">Open Manage Storage</string>
-    <string name="system_cache_explain">Android restricts third-party apps from silently clearing other apps\' private caches without root. Tap below to invoke Android\'s official system cache confirmation dialog.</string>
+    <string name="own_cache_title">This App\'s Cache Size</string>
+    <string name="own_cache_subtitle">Includes only this application\'s temporary internal and external cache files. Databases, preferences, and personal files are never touched.</string>
+    <string name="clear_app_cache">Clear App Cache</string>
+    <string name="clearing_app_cache">Clearing App Cache…</string>
+    <string name="cache_files_count">%1$d cache file(s)</string>
 
-    <string name="ram_monitor">RAM Monitor</string>
-    <string name="battery_monitor">Battery Monitor</string>
+    <string name="status_success_title">Cache Cleared Successfully</string>
+    <string name="status_partial_title">Partially Cleared</string>
+    <string name="status_failure_title">Failed to Clear Cache</string>
+    <string name="status_empty_title">Cache Already Empty</string>
+
+    <string name="status_success_body">Removed %1$s (%2$d file(s)) from this app\'s cache.</string>
+    <string name="status_partial_body">Removed %1$s (%2$d file(s)); %3$d locked cache file(s) could not be deleted.</string>
+    <string name="status_failure_body">Could not remove %1$d locked cache file(s). Reported 0 B cleared.</string>
+    <string name="status_empty_body">This app\'s cache is already 0 B.</string>
+
+    <string name="before_after_title">Before &amp; After Storage</string>
+    <string name="before_label">Before</string>
+    <string name="after_label">After</string>
+    <string name="app_cache_before_after">App Cache: %1$s → %2$s</string>
+    <string name="device_free_before_after">Available Storage: %1$s → %2$s</string>
+
+    <string name="other_apps_title">Other Apps Cache Management</string>
+    <string name="other_apps_explain">On Android 12+ without root, third-party apps cannot access or silently clear another app\'s private cache. Open an app\'s App Info or Storage Settings below to clear its cache through Android\'s authorized system screen.</string>
+    <string name="browse_installed_apps">Manage Installed Apps</string>
+    <string name="open_system_storage">Open Android Storage Settings</string>
+    <string name="opened_settings_notice">Opened Android system settings for %1$s. Any cache you clear there is managed directly by Android OS.</string>
+    <string name="search_apps_label">Search installed apps</string>
+    <string name="app_info">App Info</string>
+    <string name="storage_settings">Storage Settings</string>
+    <string name="system_app_badge">System App</string>
+    <string name="user_app_badge">Installed App</string>
+
+    <string name="last_cleaning_result">Last Cleaning Result</string>
+    <string name="never_cleaned">No cache cleaning recorded yet</string>
     <string name="cleaning_history">Cleaning History</string>
     <string name="clear_history">Clear History</string>
+    <string name="view_all_history">Manage in Settings</string>
 
-    <string name="permission_required">Storage Access Required</string>
-    <string name="permission_rationale">MediaStore permission lets us scan duplicate photos, videos, audio, and large files safely without accessing private app data or uploading anything.</string>
-    <string name="grant_permission">Grant Permission</string>
-    <string name="pick_saf_folder">Select Folder via SAF</string>
+    <string name="appearance_language">Appearance &amp; Language</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="haptic_feedback">Haptic Feedback</string>
+    <string name="sound_effects">Optional Sound Effects</string>
+    <string name="security_privacy_title">Cache-Only Safety &amp; Privacy</string>
+    <string name="security_privacy_body">• Clears ONLY this app\'s cacheDir &amp; externalCacheDir\n• Never deletes photos, videos, audio, downloads, documents, or personal files\n• Never deletes app data, databases, preferences, or login sessions\n• Zero root commands, hidden APIs, accessibility automation, or storage permissions</string>
 </resources>

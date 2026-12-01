@@ -7,61 +7,61 @@ export const ArchitectureView: React.FC = () => {
       title: '01. Presentation Layer (Jetpack Compose Material 3)',
       icon: Smartphone,
       summary:
-        'Five bottom-navigation screens (Home, Cleaner, Storage, Apps, Settings) driven by immutable StateFlow snapshots from MainViewModel. Supports Bengali (values-bn) and English (values) via AppCompatDelegate.setApplicationLocales.',
-      files: 'MainActivity.kt · HomeScreen.kt · CleanerScreen.kt · StorageScreen.kt · AppsScreen.kt · SettingsScreen.kt'
+        'Three-tab bottom navigation (Dashboard, Other Apps, Settings) driven by immutable StateFlow snapshots from MainViewModel. Supports Bengali (values-bn) and English (values) via AppCompatDelegate.setApplicationLocales.',
+      files: 'MainActivity.kt · HomeScreen.kt · AppsScreen.kt · SettingsScreen.kt'
     },
     {
       title: '02. ViewModel & Repository Orchestration (MVVM)',
       icon: Layers,
       summary:
-        'MainViewModel manages cancellable Coroutine scan jobs (Job.cancel()), deletion confirmation gates, ActivityResultLaunchers for SAF OpenDocumentTree, System Cache intents, and MediaStore.createDeleteRequest.',
+        'MainViewModel coordinates own-app cache inspection, Clear App Cache execution with before/after storage snapshots, and authorized system settings launchers for other installed apps.',
       files: 'MainViewModel.kt · CleanerRepository.kt · StorageModels.kt'
     },
     {
-      title: '03. Native Storage & Hardware Engines',
+      title: '03. Native Cache-Only & Telemetry Engines',
       icon: HardDrive,
       summary:
-        'Isolated Android framework engines read StatFs internal blocks, ActivityManager.MemoryInfo RAM, BatteryManager thermal/voltage sensors, StorageManager system cache intents, MediaStore cursors, and streaming 64KB SHA-256 duplicate digests.',
-      files: 'DeviceTelemetryEngine.kt · SystemCacheEngine.kt · MediaAndSafScannerEngine.kt · AppManagerEngine.kt'
+        'AppCacheEngine measures and clears ONLY context.cacheDir and context.externalCacheDir with canonical-path checks. DeviceTelemetryEngine reads StatFs, RAM, and BatteryManager; AppManagerEngine opens App Info & Storage Settings.',
+      files: 'AppCacheEngine.kt · DeviceTelemetryEngine.kt · SystemCacheEngine.kt · AppManagerEngine.kt'
     },
     {
-      title: '04. Local Persistence (Room + DataStore)',
+      title: '04. Preserved Local Persistence (Room + DataStore)',
       icon: Database,
       summary:
-        'Room persists verified CleaningHistoryEntity records (scanned count, actual deleted files, actual recovered bytes, status). DataStore stores theme, language, haptics, sound preference, and persisted SAF URI.',
+        'Preserves existing Room database (phone_cache_remover.db, v1) and DataStore Preferences (user_settings) across v1.1.0 (versionCode = 2) updates so user settings and cleaning history stay intact.',
       files: 'AppDatabase.kt · CleaningHistoryDao.kt · CleaningHistoryEntity.kt · UserPreferencesRepository.kt'
     }
   ];
 
   const safetyRules = [
     {
-      heading: 'No Root & No Hidden APIs',
+      heading: 'Strict App-Cache-Only Scope',
       detail:
-        'Never invokes su, shell rm, or private reflection APIs. System cache cleanup delegates strictly to StorageManager.ACTION_CLEAR_APP_CACHE (API 31+) and StorageManager.ACTION_MANAGE_STORAGE.'
+        'Clears only files strictly inside context.cacheDir and context.externalCacheDir. Never uses broad recursive deletion on shared storage or touches MediaStore, Downloads, DCIM, Documents, or user media.'
     },
     {
-      heading: 'MIUI / OEM Intent Guardrails',
+      heading: 'App Data & Database Preservation',
       detail:
-        'SystemCacheEngine checks PackageManager.resolveActivity before launching system cache dialogs. On MIUI ROMs where ACTION_CLEAR_APP_CACHE is stripped, the button degrades gracefully to ACTION_MANAGE_STORAGE and individual App Storage Settings.'
+        'context.filesDir, databases/, shared_prefs/, and DataStore files are completely untouched so user preferences, login sessions, and Room cleaning history are always preserved.'
     },
     {
-      heading: 'Protected Directories & File Exclusions',
+      heading: 'Honest Other-App Cache Handling',
       detail:
-        'StorageSafetyRules blocks auto-selection inside /DCIM, /Pictures, /Movies, /Music, /Documents, /Android/data, and /Android/obb. Personal media, .apk, .db/.sqlite databases, and hidden dot-files (.nomedia) are never auto-deleted.'
+        'On Android 12+, third-party apps cannot silently clear other apps’ private caches. The app opens Android’s authorized App Info or Storage Settings screen and never claims other apps’ caches were cleared.'
     },
     {
-      heading: 'Honest Byte Accounting',
+      heading: 'Measurable Before/After Accounting',
       detail:
-        'Estimated removable space and actual deleted bytes are strictly separated. MediaStore.createDeleteRequest only counts bytes after Activity.RESULT_OK is confirmed by the Android OS.'
+        'Measures own cache bytes and StatFs available storage before and after clearing, reports exact deleted file byte totals, and displays Success, Partial Success, Failure, or Already Empty states.'
     }
   ];
 
   return (
     <div className="space-y-8">
       <div className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h2 className="text-xl font-bold">Android 12 Rootless Architecture & Safety Specification</h2>
+        <h2 className="text-xl font-bold">Android 12+ Cache-Only Architecture &amp; Safety Specification</h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-3xl">
-          Engineered specifically for Redmi Note 9 Pro Max (Android 12 / API 31, Scoped Storage enforced) with strict separation between UI state, repository orchestration, and OS-verified storage operations.
+          Engineered for rootless Android 12+ devices (v1.1.0, versionCode 2) with zero storage permissions, strict app-cache isolation, and preserved Room/DataStore user data.
         </p>
       </div>
 
@@ -87,7 +87,7 @@ export const ArchitectureView: React.FC = () => {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-emerald-500" />
-          <h3 className="text-base font-semibold">Security, Privacy & Scoped Storage Guardrails</h3>
+          <h3 className="text-base font-semibold">Cache-Only Safety &amp; Platform Guardrails</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {safetyRules.map((rule) => (

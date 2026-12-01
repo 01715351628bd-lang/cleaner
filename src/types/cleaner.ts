@@ -1,27 +1,17 @@
 export type LanguageCode = 'en' | 'bn';
 
-export type MobileTab = 'home' | 'cleaner' | 'storage' | 'apps' | 'settings';
+export type MobileTab = 'home' | 'apps' | 'settings';
 
 export type WorkbenchView = 'prototype' | 'source' | 'architecture' | 'qa';
 
-export type FileCategory =
-  | 'temp_junk'
-  | 'old_download'
-  | 'leftover'
-  | 'image'
-  | 'video'
-  | 'audio'
-  | 'document'
-  | 'other';
-
-export type LargeFileSort = 'largest' | 'smallest' | 'newest' | 'oldest';
-
 export type DeviceScenarioId =
   | 'default_redmi'
-  | 'permission_denied'
+  | 'partial_clear'
+  | 'empty_cache'
   | 'low_storage'
-  | 'empty_storage'
-  | 'miui_missing_intent';
+  | 'clear_failure';
+
+export type CacheClearStatus = 'success' | 'partial_success' | 'failure' | 'nothing_to_clear';
 
 export interface DeviceTelemetry {
   model: string;
@@ -30,7 +20,7 @@ export interface DeviceTelemetry {
   sdkInt: number;
   romSkin: string;
   storageTotalBytes: number;
-  storageSystemUsedBytes: number;
+  storageUsedBytes: number;
   ramTotalBytes: number;
   ramUsedBytes: number;
   batteryPercent: number;
@@ -39,35 +29,24 @@ export interface DeviceTelemetry {
   batteryTempC: number;
 }
 
-export interface ScannableFile {
+export interface OwnCacheFile {
   id: string;
   name: string;
-  location: string;
   sizeBytes: number;
-  lastModifiedMs: number;
-  category: FileCategory;
-  sha256?: string;
-  isProtected?: boolean;
-  requiresMediaStorePrompt?: boolean;
-  willFailDelete?: boolean;
-  previewSummary: string;
-  selected: boolean;
+  locked?: boolean;
 }
 
-export interface DuplicateGroup {
-  sha256: string;
-  fileSizeBytes: number;
-  category: FileCategory;
-  items: ScannableFile[];
-}
-
-export interface EmptyFolder {
-  id: string;
-  name: string;
-  path: string;
-  hasHiddenContent: boolean;
-  isProtected: boolean;
-  selected: boolean;
+export interface CacheClearResult {
+  status: CacheClearStatus;
+  filesScanned: number;
+  filesDeleted: number;
+  failedFiles: number;
+  actualBytesCleared: number;
+  preCacheBytes: number;
+  postCacheBytes: number;
+  preAvailableStorageBytes: number;
+  postAvailableStorageBytes: number;
+  timestampMs: number;
 }
 
 export interface InstalledApp {
@@ -75,8 +54,6 @@ export interface InstalledApp {
   appName: string;
   versionName: string;
   isSystemApp: boolean;
-  estimatedAppSizeBytes: number;
-  estimatedCacheNote: string;
   accentHex: string;
 }
 
@@ -87,17 +64,5 @@ export interface CleaningHistoryEntry {
   filesDeleted: number;
   actualBytesDeleted: number;
   category: string;
-  status: 'Completed' | 'Completed with Skips';
-}
-
-export interface CleaningReport {
-  totalScannedFiles: number;
-  totalEligibleFiles: number;
-  totalDeletedFiles: number;
-  actualBytesRecovered: number;
-  skippedFiles: number;
-  failedOperations: number;
-  systemCacheRequestStatus: string;
-  category: string;
-  timestampMs: number;
+  status: 'Success' | 'Partial Success' | 'Failure' | 'Already Clean';
 }

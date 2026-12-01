@@ -5,8 +5,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.storage.StorageManager
+import android.provider.Settings
 import com.smartcleaner.phonecache.data.model.SystemCacheCapability
 
+/**
+ * Provides authorized Android system storage & cache settings intents for user-managed cleanup.
+ * Never claims other apps' caches were cleared silently when Android opens a system screen.
+ */
 class SystemCacheEngine(
     private val context: Context,
     private val telemetryEngine: DeviceTelemetryEngine
@@ -34,7 +39,11 @@ class SystemCacheEngine(
     }
 
     fun createManageStorageIntent(): Intent {
-        return Intent(StorageManager.ACTION_MANAGE_STORAGE)
+        val manageIntent = Intent(StorageManager.ACTION_MANAGE_STORAGE)
+        if (isIntentResolvable(manageIntent)) return manageIntent
+        return Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     }
 
     fun isIntentResolvable(intent: Intent): Boolean {
@@ -50,21 +59,5 @@ class SystemCacheEngine(
 
     fun captureAvailableStorageBytes(): Long {
         return telemetryEngine.getInternalStorageStats().availableBytes
-    }
-
-    fun verifyStorageDelta(preAvailableBytes: Long, resultOk: Boolean): Pair<Long, String> {
-        val postAvailableBytes = telemetryEngine.getInternalStorageStats().availableBytes
-        val reclaimed = (postAvailableBytes - preAvailableBytes).coerceAtLeast(0L)
-        val message = when {
-            !resultOk -> "System cache dialog cancelled by user or unavailable on this OEM ROM."
-            reclaimed > 0L -> "System confirmed cache cleanup. Verified ${formatBytes(reclaimed)} free space increase."
-            else -> "System dialog returned OK. No measurable internal free-space change detected."
-        }
-        return reclaimed to message
-    }
-
-    private fun formatBytes(bytes: Long): String {
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1024.0) String.format("%.2f GB", mb / 1024.0) else String.format("%.1f MB", mb)
     }
 }

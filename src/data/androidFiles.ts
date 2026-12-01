@@ -6,7 +6,7 @@ export interface AndroidProjectFile {
   content: string;
 }
 
-const rawAndroidModules = import.meta.glob('/android/**/*', {
+const rawAndroidModules = import.meta.glob(['/android/**/*', '/android/.github/**/*'], {
   query: '?raw',
   import: 'default',
   eager: true
@@ -24,7 +24,7 @@ function classifyFile(path: string): Pick<AndroidProjectFile, 'category' | 'lang
           ? 'markdown'
           : 'proguard';
 
-  if (lower.includes('gradle') || lower.endsWith('.pro')) {
+  if (lower.includes('gradle') || lower.endsWith('.pro') || lower.endsWith('.yml') || lower.endsWith('.example')) {
     return { category: 'Gradle', language };
   }
   if (lower.includes('androidmanifest.xml') || lower.includes('/res/')) {

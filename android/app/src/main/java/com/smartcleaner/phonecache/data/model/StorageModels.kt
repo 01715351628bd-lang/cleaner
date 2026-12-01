@@ -1,7 +1,6 @@
 package com.smartcleaner.phonecache.data.model
 
 import android.graphics.drawable.Drawable
-import android.net.Uri
 
 data class DeviceIdentity(
     val model: String,
@@ -38,51 +37,30 @@ data class BatteryStats(
     val voltageMillivolts: Int
 )
 
-enum class FileCategory {
-    TEMP_JUNK,
-    OLD_DOWNLOAD,
-    LEFTOVER_FILE,
-    EMPTY_FOLDER,
-    IMAGE,
-    VIDEO,
-    AUDIO,
-    DOCUMENT,
-    OTHER
-}
-
-enum class LargeFileSort {
-    LARGEST_FIRST,
-    SMALLEST_FIRST,
-    NEWEST,
-    OLDEST
-}
-
-data class ScannableFileItem(
-    val id: String,
-    val name: String,
-    val pathOrDisplayLocation: String,
-    val sizeBytes: Long,
-    val lastModifiedMillis: Long,
-    val mimeType: String,
-    val category: FileCategory,
-    val contentUri: Uri,
-    val isSafDocument: Boolean,
-    val isSelected: Boolean = false
+data class AppCacheInfo(
+    val sizeBytes: Long = 0L,
+    val fileCount: Int = 0,
+    val isMeasured: Boolean = false
 )
 
-data class DuplicateGroup(
-    val sha256: String,
-    val fileSizeBytes: Long,
-    val category: FileCategory,
-    val items: List<ScannableFileItem>
-)
+enum class CacheClearStatus {
+    SUCCESS,
+    PARTIAL_SUCCESS,
+    FAILURE,
+    NOTHING_TO_CLEAR
+}
 
-data class EmptyFolderItem(
-    val id: String,
-    val name: String,
-    val displayPath: String,
-    val documentUri: Uri,
-    val isSelected: Boolean = false
+data class AppCacheClearResult(
+    val status: CacheClearStatus,
+    val filesScanned: Int,
+    val filesDeleted: Int,
+    val failedFiles: Int,
+    val actualBytesCleared: Long,
+    val preCacheBytes: Long,
+    val postCacheBytes: Long,
+    val preAvailableStorageBytes: Long,
+    val postAvailableStorageBytes: Long,
+    val timestampMillis: Long
 )
 
 data class InstalledAppInfo(
@@ -97,29 +75,7 @@ data class SystemCacheCapability(
     val clearAppCacheSupported: Boolean,
     val manageStorageSupported: Boolean,
     val sdkInt: Int,
-    val lastPreClearAvailableBytes: Long = 0L,
-    val lastPostClearAvailableBytes: Long = 0L,
-    val lastStatusMessage: String = ""
-)
-
-data class CleaningReport(
-    val totalScannedFiles: Int,
-    val totalEligibleFiles: Int,
-    val totalDeletedFiles: Int,
-    val actualBytesRecovered: Long,
-    val skippedFiles: Int,
-    val failedOperations: Int,
-    val systemCacheRequestStatus: String,
-    val category: String,
-    val timestampMillis: Long
-)
-
-data class ScanSnapshot(
-    val junkFiles: List<ScannableFileItem> = emptyList(),
-    val duplicateGroups: List<DuplicateGroup> = emptyList(),
-    val largeFiles: List<ScannableFileItem> = emptyList(),
-    val emptyFolders: List<EmptyFolderItem> = emptyList(),
-    val totalScannedCount: Int = 0,
-    val estimatedRemovableBytes: Long = 0L,
-    val scanInterrupted: Boolean = false
+    val lastOpenedAction: String = "",
+    val lastPreOpenAvailableBytes: Long = 0L,
+    val lastPostOpenAvailableBytes: Long = 0L
 )

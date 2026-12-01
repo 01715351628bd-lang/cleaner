@@ -18,8 +18,7 @@ data class UserPreferences(
     val darkMode: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = false,
-    val lastCleanedAtMillis: Long = 0L,
-    val safTreeUri: String? = null
+    val lastCleanedAtMillis: Long = 0L
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -29,7 +28,6 @@ class UserPreferencesRepository(private val context: Context) {
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val LAST_CLEANED_AT = longPreferencesKey("last_cleaned_at")
-        val SAF_TREE_URI = stringPreferencesKey("saf_tree_uri")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -38,8 +36,7 @@ class UserPreferencesRepository(private val context: Context) {
             darkMode = prefs[Keys.DARK_MODE] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: false,
-            lastCleanedAtMillis = prefs[Keys.LAST_CLEANED_AT] ?: 0L,
-            safTreeUri = prefs[Keys.SAF_TREE_URI]
+            lastCleanedAtMillis = prefs[Keys.LAST_CLEANED_AT] ?: 0L
         )
     }
 
@@ -61,11 +58,5 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setLastCleanedAt(timestampMillis: Long) {
         context.dataStore.edit { it[Keys.LAST_CLEANED_AT] = timestampMillis }
-    }
-
-    suspend fun setSafTreeUri(uri: String?) {
-        context.dataStore.edit { prefs ->
-            if (uri == null) prefs.remove(Keys.SAF_TREE_URI) else prefs[Keys.SAF_TREE_URI] = uri
-        }
     }
 }

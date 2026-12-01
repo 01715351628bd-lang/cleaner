@@ -20,7 +20,7 @@ export const KotlinSourceExplorer: React.FC<KotlinSourceExplorerProps> = ({ onEx
   const [selectedCategory, setSelectedCategory] = useState<'All' | AndroidProjectFile['category']>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string>(
-    ANDROID_PROJECT_FILES.find((f) => f.path.endsWith('MediaAndSafScannerEngine.kt'))?.path ??
+    ANDROID_PROJECT_FILES.find((f) => f.path.endsWith('AppCacheEngine.kt'))?.path ??
       ANDROID_PROJECT_FILES[0]?.path ??
       ''
   );

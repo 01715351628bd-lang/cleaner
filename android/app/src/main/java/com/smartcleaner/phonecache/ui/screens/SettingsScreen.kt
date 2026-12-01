@@ -50,7 +50,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Appearance & Language", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.appearance_language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
@@ -65,9 +65,9 @@ fun SettingsScreen(
                         )
                     }
 
-                    SettingToggleRow("Dark Mode", preferences.darkMode, onDarkModeChange)
-                    SettingToggleRow("Haptic Feedback", preferences.hapticsEnabled, onHapticsChange)
-                    SettingToggleRow("Optional Sound Effects", preferences.soundEnabled, onSoundChange)
+                    SettingToggleRow(stringResource(R.string.dark_mode), preferences.darkMode, onDarkModeChange)
+                    SettingToggleRow(stringResource(R.string.haptic_feedback), preferences.hapticsEnabled, onHapticsChange)
+                    SettingToggleRow(stringResource(R.string.sound_effects), preferences.soundEnabled, onSoundChange)
                 }
             }
         }
@@ -78,11 +78,9 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Security & Privacy Guarantee", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.security_privacy_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "• Rootless operation — zero root shells or hidden APIs\n" +
-                            "• Scoped MediaStore + Storage Access Framework only\n" +
-                            "• Zero file uploads, telemetry collection, or background deletion",
+                        stringResource(R.string.security_privacy_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -109,22 +107,38 @@ fun SettingsScreen(
             }
         }
 
-        items(history, key = { it.id }) { item ->
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (history.isEmpty()) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
                     Text(
-                        text = "${item.category} · ${formatSize(item.actualBytesDeleted)} recovered",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = "${DateFormat.getDateTimeInstance().format(Date(item.timestampMillis))} · ${item.filesActuallyDeleted}/${item.filesScanned} files · ${item.status}",
+                        text = stringResource(R.string.never_cleaned),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(14.dp)
                     )
+                }
+            }
+        } else {
+            items(history, key = { it.id }) { item ->
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${item.category} · ${formatSize(item.actualBytesDeleted)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "${DateFormat.getDateTimeInstance().format(Date(item.timestampMillis))} · ${item.filesActuallyDeleted}/${item.filesScanned} · ${item.status}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

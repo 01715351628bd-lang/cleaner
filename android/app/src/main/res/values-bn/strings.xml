@@ -1,31 +1,60 @@
 <resources>
     <string name="app_name">ফোন ক্যাশে রিমুভার</string>
-    <string name="app_edition">ম্যাক্সিমাম স্মার্ট ক্লিনার</string>
+    <string name="app_edition">ক্যাশে-অনলি স্মার্ট ক্লিনার</string>
 
-    <string name="nav_home">হোম</string>
-    <string name="nav_cleaner">ক্লিনার</string>
-    <string name="nav_storage">স্টোরেজ</string>
-    <string name="nav_apps">অ্যাপস</string>
+    <string name="nav_home">ড্যাশবোর্ড</string>
+    <string name="nav_apps">অন্যান্য অ্যাপ</string>
     <string name="nav_settings">সেটিংস</string>
 
-    <string name="one_tap_clean">ওয়ান ট্যাপ ক্লিন</string>
-    <string name="scan_storage">স্টোরেজ স্ক্যান</string>
-    <string name="cancel_scan">স্ক্যান বাতিল</string>
-    <string name="confirm_clean">মুছে ফেলা নিশ্চিত করুন</string>
-    <string name="never_cleaned">এখনো পরিষ্কার করা হয়নি</string>
+    <string name="total_storage">মোট স্টোরেজ</string>
+    <string name="available_storage">খালি স্টোরেজ</string>
+    <string name="used_storage">ব্যবহৃত</string>
+    <string name="free_label">খালি</string>
+    <string name="refresh_telemetry">রিফ্রেশ</string>
 
-    <string name="system_cache_title">সিস্টেম ক্যাশে ক্লিনার</string>
-    <string name="system_cache_action">সিস্টেম ক্যাশে ডায়ালগ খুলুন</string>
-    <string name="system_cache_manage_action">স্টোরেজ ম্যানেজার খুলুন</string>
-    <string name="system_cache_explain">রুট ছাড়া অ্যান্ড্রয়েড অন্য অ্যাপের প্রাইভেট ক্যাশে গোপনে মুছতে দেয় না। অফিসিয়াল সিস্টেম কনফার্মেশন ডায়ালগ খুলতে নিচে ট্যাপ করুন।</string>
+    <string name="own_cache_title">এই অ্যাপের ক্যাশে সাইজ</string>
+    <string name="own_cache_subtitle">শুধুমাত্র এই অ্যাপের অস্থায়ী ইন্টারনাল ও এক্সটার্নাল ক্যাশে ফাইল পরিমাপ করে। ডাটাবেজ, সেটিংস বা ব্যক্তিগত ফাইল কখনোই স্পর্শ করা হয় না।</string>
+    <string name="clear_app_cache">অ্যাপ ক্যাশে মুছুন</string>
+    <string name="clearing_app_cache">অ্যাপ ক্যাশে মোছা হচ্ছে…</string>
+    <string name="cache_files_count">%1$dটি ক্যাশে ফাইল</string>
 
-    <string name="ram_monitor">র‍্যাম মনিটর</string>
-    <string name="battery_monitor">ব্যাটারি মনিটর</string>
-    <string name="cleaning_history">ক্লিনিং ইতিহাস</string>
+    <string name="status_success_title">ক্যাশে সফলভাবে পরিষ্কার হয়েছে</string>
+    <string name="status_partial_title">আংশিক পরিষ্কার হয়েছে</string>
+    <string name="status_failure_title">ক্যাশে পরিষ্কার ব্যর্থ হয়েছে</string>
+    <string name="status_empty_title">ক্যাশে ইতিমধ্যেই খালি</string>
+
+    <string name="status_success_body">এই অ্যাপের ক্যাশে থেকে %1$s (%2$dটি ফাইল) মুছে ফেলা হয়েছে।</string>
+    <string name="status_partial_body">%1$s (%2$dটি ফাইল) মোছা হয়েছে; %3$dটি লক করা ক্যাশে ফাইল মোছা যায়নি।</string>
+    <string name="status_failure_body">%1$dটি লক করা ক্যাশে ফাইল মোছা যায়নি। প্রকৃত মোছা হয়েছে ০ B।</string>
+    <string name="status_empty_body">এই অ্যাপের ক্যাশে আগে থেকেই ০ B অবস্থায় আছে।</string>
+
+    <string name="before_after_title">আগে এবং পরের স্টোরেজ</string>
+    <string name="before_label">আগে</string>
+    <string name="after_label">পরে</string>
+    <string name="app_cache_before_after">অ্যাপ ক্যাশে: %1$s → %2$s</string>
+    <string name="device_free_before_after">খালি স্টোরেজ: %1$s → %2$s</string>
+
+    <string name="other_apps_title">অন্যান্য অ্যাপের ক্যাশে ব্যবস্থাপনা</string>
+    <string name="other_apps_explain">রুট ছাড়া অ্যান্ড্রয়েড ১২+ এ কোনো অ্যাপ অন্য অ্যাপের প্রাইভেট ক্যাশে দেখতে বা সরাসরি মুছতে পারে না। প্রতিটি অ্যাপের App Info বা Storage Settings খুলে অ্যান্ড্রয়েডের অনুমোদিত স্ক্রিন থেকে ক্যাশে পরিষ্কার করুন।</string>
+    <string name="browse_installed_apps">ইনস্টল করা অ্যাপ দেখুন</string>
+    <string name="open_system_storage">অ্যান্ড্রয়েড স্টোরেজ সেটিংস খুলুন</string>
+    <string name="opened_settings_notice">%1$s-এর সিস্টেম সেটিংস খোলা হয়েছে। সেখানে যেকোনো ক্যাশে পরিষ্কার সরাসরি অ্যান্ড্রয়েড ওএস নিয়ন্ত্রণ করে।</string>
+    <string name="search_apps_label">ইনস্টল করা অ্যাপ খুঁজুন</string>
+    <string name="app_info">অ্যাপ তথ্য</string>
+    <string name="storage_settings">স্টোরেজ সেটিংস</string>
+    <string name="system_app_badge">সিস্টেম অ্যাপ</string>
+    <string name="user_app_badge">ইনস্টল করা অ্যাপ</string>
+
+    <string name="last_cleaning_result">সর্বশেষ পরিষ্কারের ফলাফল</string>
+    <string name="never_cleaned">এখনো কোনো ক্যাশে পরিষ্কার করা হয়নি</string>
+    <string name="cleaning_history">পরিষ্কারের ইতিহাস</string>
     <string name="clear_history">ইতিহাস মুছুন</string>
+    <string name="view_all_history">সেটিংসে দেখুন</string>
 
-    <string name="permission_required">স্টোরেজ অনুমতি প্রয়োজন</string>
-    <string name="permission_rationale">মিডিয়াস্টোর অনুমতি ডুপ্লিকেট ছবি, ভিডিও, অডিও এবং বড় ফাইল নিরাপদে স্ক্যান করতে সাহায্য করে। কোনো ফাইল আপলোড করা হয় না।</string>
-    <string name="grant_permission">অনুমতি দিন</string>
-    <string name="pick_saf_folder">SAF দিয়ে ফোল্ডার বাছাই করুন</string>
+    <string name="appearance_language">থিম এবং ভাষা</string>
+    <string name="dark_mode">ডার্ক মোড</string>
+    <string name="haptic_feedback">হ্যাপটিক ফিডব্যাক</string>
+    <string name="sound_effects">সাউন্ড ইফেক্ট</string>
+    <string name="security_privacy_title">ক্যাশে-অনলি নিরাপত্তা ও গোপনীয়তা</string>
+    <string name="security_privacy_body">• শুধুমাত্র এই অ্যাপের cacheDir ও externalCacheDir পরিষ্কার করে\n• ছবি, ভিডিও, অডিও, ডাউনলোড, ডকুমেন্ট বা ব্যক্তিগত ফাইল কখনোই মুছে না\n• অ্যাপের ডাটা, ডাটাবেজ, পছন্দ বা লগইন সেশন অক্ষত থাকে\n• কোনো রুট কমান্ড, গোপন এপিআই বা স্টোরেজ পারমিশন ব্যবহার করে না</string>
 </resources>

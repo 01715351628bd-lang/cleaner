@@ -13,81 +13,64 @@ interface QaCase {
 const QA_CASES: QaCase[] = [
   {
     id: 1,
-    title: 'Fresh installation',
-    verificationMethod: 'Android Instrumented Test + First-launch state',
-    expectedBehavior: 'Room DB starts empty, DataStore defaults to EN + Dark Mode, Last Cleaning shows Not cleaned yet.',
+    title: 'Own App Cache Clear (Success)',
+    verificationMethod: 'AppCacheEngineTest.kt + Interactive Dashboard',
+    expectedBehavior:
+      "Clears all files strictly inside cacheDir and externalCacheDir, updates before/after storage & cache size, and logs exact bytes in Room history.",
     scenarioId: 'default_redmi'
   },
   {
     id: 2,
-    title: 'Storage permission denied',
-    verificationMethod: 'Interactive Prototype Scenario + Permission launcher callback',
-    expectedBehavior: 'Displays scoped rationale card, skips MediaStore queries safely without SecurityException crashes.',
-    scenarioId: 'permission_denied'
+    title: 'Partial Cache Clear (Locked File)',
+    verificationMethod: 'Interactive Prototype Scenario',
+    expectedBehavior:
+      'Deletes unlocked cache files, skips locked files, reports actual bytes removed (excluding locked bytes), and shows Partial Success banner.',
+    scenarioId: 'partial_clear'
   },
   {
     id: 3,
-    title: 'Storage permission granted',
-    verificationMethod: 'On-device Redmi Note 9 Pro Max verification',
-    expectedBehavior: 'MediaStore returns images, videos, audio, documents; scan snapshot populates counts accurately.',
-    scenarioId: 'default_redmi'
+    title: 'Cache Clear Failure (All Locked)',
+    verificationMethod: 'Interactive Prototype Scenario',
+    expectedBehavior:
+      'Reports 0 B removed and displays explicit Failure status without fabricating reclaimed bytes.',
+    scenarioId: 'clear_failure'
   },
   {
     id: 4,
-    title: 'Empty storage / zero junk',
-    verificationMethod: 'Interactive Prototype Scenario',
-    expectedBehavior: 'Displays zero removable bytes and empty-state guidance without fabricating junk numbers.',
-    scenarioId: 'empty_storage'
+    title: 'Empty Cache (0 B)',
+    verificationMethod: 'AppCacheEngineTest.kt + Empty Cache Scenario',
+    expectedBehavior:
+      "Shows 0 B for this app's cache size and displays Already Empty notice with 0 B cleared.",
+    scenarioId: 'empty_cache'
   },
   {
     id: 5,
-    title: 'Large files (>20 MB)',
-    verificationMethod: 'MediaAndSafScannerEngine + Storage tab sort/filter',
-    expectedBehavior: 'Correctly classifies Videos/Images/Audio/Docs/Other and sorts Largest/Smallest/Newest/Oldest.'
+    title: 'filesDir, Databases & Preferences Preservation',
+    verificationMethod: 'AppCacheEngineTest.kt + CleanerInstrumentedTest.kt',
+    expectedBehavior:
+      'Verifies Room phone_cache_remover.db, DataStore user_settings, and filesDir remain intact after Clear App Cache.'
   },
   {
     id: 6,
-    title: 'Duplicate files (SHA-256)',
-    verificationMethod: 'Unit Test + Storage Duplicates tab',
-    expectedBehavior: 'Groups identical byte sizes first, confirms via SHA-256, keeps 1st original copy unselected by default.'
+    title: 'Other Apps Cache Management (Android 12+)',
+    verificationMethod: 'AppsScreen.kt + AppManagerEngine.kt',
+    expectedBehavior:
+      "Opens each app's authorized App Info or Storage Settings page and explicitly states Android manages other apps' caches."
   },
   {
     id: 7,
-    title: 'Protected folders & hidden .nomedia',
-    verificationMethod: 'DuplicateHashEngineTest.kt (Unit Test)',
-    expectedBehavior: '/DCIM, /Android/data, .apk, .db, and folders with hidden files are excluded from auto-clean & empty folder deletion.'
+    title: 'Low Storage Telemetry (<5% Free)',
+    verificationMethod: 'Interactive Prototype Scenario + DeviceTelemetryEngine.kt',
+    expectedBehavior:
+      'Displays Total Storage and Available Storage accurately from StatFs without requesting shared-storage permissions.',
+    scenarioId: 'low_storage'
   },
   {
     id: 8,
-    title: 'System cache cleaning request',
-    verificationMethod: 'Interactive Prototype Scenario + CleanerInstrumentedTest.kt',
-    expectedBehavior: 'Checks ACTION_CLEAR_APP_CACHE via resolveActivity, falls back cleanly on MIUI if missing, compares StatFs delta.',
-    scenarioId: 'miui_missing_intent'
-  },
-  {
-    id: 9,
-    title: 'Interrupted scanning',
-    verificationMethod: 'Coroutine Job.cancel() + Interactive Scan Cancel button',
-    expectedBehavior: 'Cancels SHA-256/MediaStore loop cleanly via ensureActive(), updates UI to interrupted state.'
-  },
-  {
-    id: 10,
-    title: 'Failed / skipped deletion',
-    verificationMethod: 'Cleaning Report accounting (corrupted_partial_update.chk & MediaStore Deny)',
-    expectedBehavior: 'Never adds failed or denied bytes to actualBytesRecovered; logs accurate failedOperations count.'
-  },
-  {
-    id: 11,
-    title: 'Android 12 (API 31) compatibility',
-    verificationMethod: 'Manifest + MediaStore.createDeleteRequest + ACTION_CLEAR_APP_CACHE',
-    expectedBehavior: 'Uses READ_EXTERNAL_STORAGE (maxSdk 32), MediaStore IntentSender delete sheet, and AppCompat locales.'
-  },
-  {
-    id: 12,
-    title: 'Low storage conditions (<5% free)',
-    verificationMethod: 'Interactive Prototype Scenario',
-    expectedBehavior: 'Displays elevated storage utilization ring accurately and prioritizes large/junk recovery.',
-    scenarioId: 'low_storage'
+    title: 'Upgrade Compatibility (versionCode 1 → 2)',
+    verificationMethod: 'android/app/build.gradle.kts + Room Schema',
+    expectedBehavior:
+      'Preserves applicationId com.smartcleaner.phonecache, Room DB version 1, and increments versionCode to 2 (v1.1.0).'
   }
 ];
 
@@ -96,7 +79,7 @@ interface QaAndBuildViewProps {
 }
 
 export const QaAndBuildView: React.FC<QaAndBuildViewProps> = ({ onApplyScenarioInPrototype }) => {
-  const [checkedIds, setCheckedIds] = useState<number[]>([1, 7, 11]);
+  const [checkedIds, setCheckedIds] = useState<number[]>([1, 5, 8]);
 
   const toggleCheck = (id: number) => {
     setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -105,45 +88,45 @@ export const QaAndBuildView: React.FC<QaAndBuildViewProps> = ({ onApplyScenarioI
   return (
     <div className="space-y-8">
       <div className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h2 className="text-xl font-bold">QA Verification Matrix & APK Build Instructions</h2>
+        <h2 className="text-xl font-bold">Cache-Only QA Checklist &amp; Android Build Pipeline</h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-3xl">
-          Because this web sandbox cannot compile APKs or execute Android Instrumentation tests directly, no test results are fabricated. Below are the real unit/instrumented test cases included in <span className="font-mono text-xs">/android/app/src/</span> alongside interactive prototype scenarios you can verify right now.
+          Because this web container has no pre-installed Android SDK / JDK and 4 GB RAM, APK compilation runs locally in Android Studio or via the GitHub Actions workflow in <span className="font-mono text-xs">/android/.github/workflows/android-release.yml</span>.
         </p>
       </div>
 
-      {/* APK Build Commands */}
+      {/* APK & AAB Release Build Commands */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Terminal className="w-5 h-5 text-sky-500" />
-          <h3 className="text-base font-semibold">Build & Install on Redmi Note 9 Pro Max (Android 12)</h3>
+          <h3 className="text-base font-semibold">Build &amp; Verify APK / AAB (v1.1.0 · versionCode 2)</h3>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div className="space-y-2">
-            <p className="font-semibold">1. Build Debug APK & Run Gradle Tests</p>
+            <p className="font-semibold">1. Unit Tests &amp; Release APK / AAB</p>
             <pre className="p-3.5 rounded-xl bg-slate-950 text-slate-100 font-mono overflow-x-auto leading-relaxed">
 {`cd android
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
-# Output: app/build/outputs/apk/debug/app-debug.apk`}
+cp keystore.properties.example keystore.properties
+./gradlew testDebugUnitTest assembleRelease bundleRelease
+apksigner verify --verbose app/build/outputs/apk/release/app-release.apk`}
             </pre>
           </div>
           <div className="space-y-2">
-            <p className="font-semibold">2. Install via ADB & Run Device Instrumentation Tests</p>
+            <p className="font-semibold">2. Install Update Preserving Existing User Data</p>
             <pre className="p-3.5 rounded-xl bg-slate-950 text-slate-100 font-mono overflow-x-auto leading-relaxed">
-{`adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-./gradlew connectedDebugAndroidTest`}
+{`adb install -r app/build/outputs/apk/release/app-release.apk
+# Or build debug APK for local testing:
+./gradlew assembleDebug`}
             </pre>
           </div>
         </div>
       </div>
 
-      {/* 12-Case QA Matrix */}
+      {/* Cache-Only QA Checklist */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="w-5 h-5 text-emerald-500" />
-            <h3 className="text-base font-semibold">Module 16 Test Checklist ({checkedIds.length}/12 Marked)</h3>
+            <h3 className="text-base font-semibold">Cache-Only Verification Matrix ({checkedIds.length}/{QA_CASES.length})</h3>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             Track manual QA sign-off on your device
