@@ -1,7 +1,7 @@
 .github/workflows/build-apk.yml
 name: Build Phone Cache Remover APK
 
-on:
+"on":
   workflow_dispatch:
   push:
     branches:
