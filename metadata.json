@@ -1,0 +1,6 @@
+{
+  "name": "Phone Cache Remover",
+  "description": "Rootless Android 12+ smart storage cleaner prototype and complete Kotlin Material 3 codebase for Redmi Note 9 Pro Max.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
