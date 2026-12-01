@@ -6,23 +6,37 @@ export interface AndroidProjectFile {
   content: string;
 }
 
-const rawAndroidModules = import.meta.glob(['/android/**/*', '/android/.github/**/*'], {
-  query: '?raw',
-  import: 'default',
-  eager: true
-}) as Record<string, string>;
+const rawAndroidModules = import.meta.glob(
+  [
+    '/android/**/*.kt',
+    '/android/**/*.kts',
+    '/android/**/*.xml',
+    '/android/**/*.toml',
+    '/android/**/*.properties',
+    '/android/**/*.pro',
+    '/android/**/*.md',
+    '/android/**/*.example',
+    '/android/.github/**/*.yml'
+  ],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true
+  }
+) as Record<string, string>;
 
 function classifyFile(path: string): Pick<AndroidProjectFile, 'category' | 'language'> {
   const lower = path.toLowerCase();
-  const language: AndroidProjectFile['language'] = lower.endsWith('.kt') || lower.endsWith('.kts')
-    ? 'kotlin'
-    : lower.endsWith('.xml')
-      ? 'xml'
-      : lower.endsWith('.toml')
-        ? 'toml'
-        : lower.endsWith('.md')
-          ? 'markdown'
-          : 'proguard';
+  const language: AndroidProjectFile['language'] =
+    lower.endsWith('.kt') || lower.endsWith('.kts')
+      ? 'kotlin'
+      : lower.endsWith('.xml')
+        ? 'xml'
+        : lower.endsWith('.toml')
+          ? 'toml'
+          : lower.endsWith('.md')
+            ? 'markdown'
+            : 'proguard';
 
   if (lower.includes('gradle') || lower.endsWith('.pro') || lower.endsWith('.yml') || lower.endsWith('.example')) {
     return { category: 'Gradle', language };
@@ -43,6 +57,7 @@ function classifyFile(path: string): Pick<AndroidProjectFile, 'category' | 'lang
 }
 
 export const ANDROID_PROJECT_FILES: AndroidProjectFile[] = Object.entries(rawAndroidModules)
+  .filter(([fullPath]) => !fullPath.includes('/build/') && !fullPath.includes('/.gradle/'))
   .map(([fullPath, content]) => {
     const cleanPath = fullPath.replace(/^\/android\//, '');
     const name = cleanPath.split('/').pop() || cleanPath;
