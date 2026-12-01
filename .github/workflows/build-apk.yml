@@ -1,4 +1,6 @@
+
 name: Build Phone Cache Remover APK
+
 "on":
   workflow_dispatch:
   push:
@@ -10,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -24,10 +27,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with: packages: platform-tools
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Install Gradle 8.7
         run: |
@@ -35,8 +40,20 @@ jobs:
           unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.7/bin" >> "$GITHUB_PATH"
 
+      - name: Verify Android SDK
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+
       - name: Build APK
-        run: gradle -p android assembleDebug
+        run: gradle -p android assembleDebug --stacktrace
+
+      - name: Verify APK
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
 
       - name: Prepare APK
         run: |
@@ -48,6 +65,7 @@ jobs:
         with:
           name: Phone-Cache-Remover-APK
           path: release/Phone-Cache-Remover.apk
+          if-no-files-found: error
 
       - name: Publish APK Release
         uses: softprops/action-gh-release@v2
@@ -56,3 +74,5 @@ jobs:
           name: Phone Cache Remover v1.0.${{ github.run_number }}
           files: release/Phone-Cache-Remover.apk
           generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
